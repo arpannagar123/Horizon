@@ -1,0 +1,66 @@
+{
+  "feature_names": [
+    "latitude",
+    "longitude_sin",
+    "longitude_cos",
+    "day_of_year_sin",
+    "day_of_year_cos"
+  ],
+  "target": "GFA observed average fire-front speed (km/day)",
+  "source": "NASA Global Fire Atlas individual-fire perimeter attributes",
+  "trained_at_utc": "2026-11-24T11:33:14.802992+00:00",
+  "selected_model": "hist_gradient_boosting_median_global_climate",
+  "model_beats_median_baseline": true,
+  "model_beats_location_season_model": false,
+  "selected_holdout_mae_km_day": 0.38075179538437187,
+  "median_baseline_mae_km_day": 0.3989881040092714,
+  "training_rows": 1147259,
+  "holdout_rows": 251093,
+  "holdout_years": [
+    2020,
+    2021,
+    2022,
+    2023,
+    2024
+  ],
+  "training_features": [
+    "latitude",
+    "longitude_sin",
+    "longitude_cos",
+    "day_of_year_sin",
+    "day_of_year_cos"
+  ],
+  "weather_source": null,
+  "global_temporal_holdout": {
+    "mae_km_day": 0.38075179538437187,
+    "rmse_km_day": 0.7593206354913017,
+    "holdout_years": [
+      2020,
+      2021,
+      2022,
+      2023,
+      2024
+    ],
+    "training_rows": 896166,
+    "holdout_rows": 251093,
+    "median_baseline_mae_km_day": 0.3989881040092714,
+    "median_baseline_rmse_km_day": 0.8029553991382218
+  },
+  "era5_weather_feature_ablation": {
+    "weather_model_mae_km_day": 0.3892127261612387,
+    "matched_location_season_mae_km_day": 0.38886083385309556,
+    "holdout_year": 2024,
+    "training_rows": 100013,
+    "holdout_rows": 51267,
+    "relative_mae_gain": -0.0009049312183393632,
+    "deployed": false
+  },
+  "source_data_rows": 1147259,
+  "sampled_perimeters_per_season": 50000,
+  "deployment_status": "global location-season model deployed; ERA5 weather did not provide a material validation gain",
+  "limitations": [
+    "This model estimates historical average fire-front speed from location and season; it cannot know current fire-specific fuels, terrain, or perimeter growth.",
+    "FIRMS repeat-detection movement and WeatherAPI forecast wind still adjust the per-hotspot ellipse, but these are not learned speed inputs.",
+    "GFA speed is a daily average. Scaling it to 12/24/48 hours assumes a constant rate and has not been validated at sub-daily horizons."
+  ]
+}

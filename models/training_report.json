@@ -1,0 +1,116 @@
+{
+  "trained_at_utc": "2026-11-23T23:05:22.972420+00:00",
+  "rainfall": {
+    "model": "extra_trees_leaf3",
+    "training_rows": 58856,
+    "training_source": "Open-Meteo Historical Weather API ERA5 global reanalysis; daily rain_sum labels",
+    "validation_method": "expanding-window rolling date folds on development period; final most-recent dates held out",
+    "validation": {
+      "extra_trees_leaf3": {
+        "rolling_validation_mae_mm": 2.257,
+        "rolling_validation_rmse_mm": 5.2634,
+        "folds": [
+          {
+            "mae_mm": 1.6947,
+            "rmse_mm": 4.4669
+          },
+          {
+            "mae_mm": 2.3446,
+            "rmse_mm": 5.3784
+          },
+          {
+            "mae_mm": 2.7318,
+            "rmse_mm": 5.9448
+          }
+        ]
+      },
+      "random_forest": {
+        "rolling_validation_mae_mm": 2.2661,
+        "rolling_validation_rmse_mm": 5.3104,
+        "folds": [
+          {
+            "mae_mm": 1.6954,
+            "rmse_mm": 4.5068
+          },
+          {
+            "mae_mm": 2.3662,
+            "rmse_mm": 5.4785
+          },
+          {
+            "mae_mm": 2.7367,
+            "rmse_mm": 5.9459
+          }
+        ]
+      },
+      "hist_gradient_boosting": {
+        "rolling_validation_mae_mm": 2.2701,
+        "rolling_validation_rmse_mm": 5.2889,
+        "folds": [
+          {
+            "mae_mm": 1.6999,
+            "rmse_mm": 4.5217
+          },
+          {
+            "mae_mm": 2.3856,
+            "rmse_mm": 5.4772
+          },
+          {
+            "mae_mm": 2.7247,
+            "rmse_mm": 5.8679
+          }
+        ]
+      }
+    },
+    "final_time_holdout": {
+      "mae_mm": 2.1424,
+      "rmse_mm": 6.3953,
+      "wet_day_mae_mm": 3.6837,
+      "zero_rain_baseline_mae_mm": 2.9557,
+      "zero_rain_baseline_rmse_mm": 9.2907,
+      "test_rows": 20440,
+      "test_start_date": "2025-11-17",
+      "test_end_date": "2026-11-16"
+    },
+    "unique_dates": 1051,
+    "unique_locations": 56,
+    "limitations": "ERA5 is reanalysis, not a direct station observation; point sampling, limited locations, and differences from WeatherAPI forecast inputs may limit local accuracy. Performance on unseen locations is unverified.",
+    "artifact": "models\\rainfall_model.joblib"
+  },
+  "rain_chance": {
+    "model": "hist_gradient_boosting_classifier",
+    "training_rows": 58856,
+    "training_source": "Global ERA5 reanalysis cache; target is rain_sum >= 0.1 mm/day",
+    "validation_split": "most recent year held out",
+    "input_excludes_weatherapi_rain_chance": true,
+    "validation": {
+      "random_forest_classifier": {
+        "validation_brier_score": 0.1205,
+        "validation_log_loss": 0.3769,
+        "validation_roc_auc": 0.9133,
+        "validation_average_precision": 0.9235
+      },
+      "hist_gradient_boosting_classifier": {
+        "validation_brier_score": 0.1115,
+        "validation_log_loss": 0.3485,
+        "validation_roc_auc": 0.9242,
+        "validation_average_precision": 0.9332
+      }
+    },
+    "artifact": "models\\rainfall_chance_model.joblib"
+  },
+  "fire_spread": {
+    "model": "MultiOutputRegressor",
+    "status": "existing trained artifact validated and retained",
+    "artifact": "models\\fire_spread_model.joblib",
+    "outputs": 2,
+    "note": "Spread training labels are not available in the weather history cache; no synthetic retraining performed."
+  },
+  "data_coverage": {
+    "source": "Open-Meteo Historical Weather API (ERA5 global reanalysis)",
+    "attribution": "Open-Meteo, ERA5 reanalysis data, CC BY 4.0",
+    "rows": 58856,
+    "locations": 56,
+    "date_start": "2024-01-01",
+    "date_end": "2026-11-16"
+  }
+}

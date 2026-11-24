@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080d16">
+    <title>HORIZON | Satellite Fire Detection & Spread Prediction</title>
+    <link rel="preconnect" href="https://unpkg.com">
+    <link rel="preconnect" href="https://server.arcgisonline.com">
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    >
+    <link rel="stylesheet" href="/static/styles.css?v=4.2">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar nav-rail" aria-label="Primary navigation">
+        <a class="brand" href="/" aria-label="Horizon home"><span class="brand-mark">H</span></a>
+        <nav class="rail-nav" aria-label="Views">
+          <button class="rail-link active" id="rail-fire-dashboard-btn" type="button" aria-label="Fire intelligence" aria-current="page" title="Fire intelligence">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="6.2"></circle><circle cx="12" cy="10" r="2"></circle><path d="M12 16.2v4"></path></svg>
+          </button>
+          <button class="rail-link" id="rail-weather-forecast-btn" type="button" aria-label="Rainfall outlook" title="Rainfall outlook">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5 9.5 4l5 1.5L20 4v14.5L14.5 20l-5-1.5L4 20z"></path><path d="M9.5 4v14.5M14.5 5.5V20"></path></svg>
+          </button>
+        </nav>
+        <div class="rail-bottom">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="connection-status" role="status">Connecting to NASA FIRMS…</span>
+        </div>
+      </aside>
+
+      <main class="main-panel">
+        <header class="topbar">
+          <div class="topbar-heading">
+            <p class="eyebrow" id="page-eyebrow">NASA FIRMS · MODIS NRT · GLOBAL</p>
+            <h1 id="page-title">Fire intelligence</h1>
+            <p class="topbar-subtitle" id="page-subtitle">Satellite detections and experimental spread screening</p>
+          </div>
+          <div class="topbar-actions">
+            <button class="nav-tab-btn" id="open-weather-forecast-btn" type="button" title="Open the seven-day rainfall model view">
+              <span class="button-icon" aria-hidden="true">⌁</span><span>Rainfall outlook</span>
+            </button>
+            <label class="live-data-toggle">
+              <input id="live-firms-toggle" type="checkbox" checked>
+              <span class="live-indicator" aria-hidden="true"></span>
+              <span>Live FIRMS</span>
+            </label>
+            <button class="refresh-button" id="refresh-button" type="button" title="Reload visible area">
+              <span aria-hidden="true">↻</span><span>Refresh map</span>
+            </button>
+          </div>
+        </header>
+
+        <section class="fire-dashboard-view" id="fire-dashboard-view" aria-label="Global fire intelligence dashboard">
+          <div class="overview-grid">
+            <article class="overview-card">
+              <span class="overview-accent orange"></span><div class="overview-label">NASA detections in view</div>
+              <div class="overview-value" id="raw-detections">—</div><div class="overview-note">Last 24 hours · count varies</div>
+            </article>
+            <article class="overview-card">
+              <span class="overview-accent coral"></span><div class="overview-label">Spread candidates</div>
+              <div class="overview-value" id="total-fires">—</div><div class="overview-note" id="fires-source-note">Forest cover is not verified</div>
+            </article>
+            <article class="overview-card">
+              <span class="overview-accent gold"></span><div class="overview-label">Peak brightness</div>
+              <div class="overview-value" id="peak-brightness">—</div><div class="overview-note">Brightness temperature</div>
+            </article>
+            <article class="overview-card overview-source-card">
+              <span class="overview-accent teal"></span><div class="overview-label">Detection source</div>
+              <div class="overview-value source-value">MODIS_NRT</div><div class="overview-note">NASA FIRMS · global feed</div>
+            </article>
+          </div>
+
+          <div class="fire-workspace">
+            <section class="map-column" aria-label="Global hotspot map">
+              <div class="map-heading">
+                <div><h2>Global activity</h2><p>Satellite hotspots are detections, not confirmed fire perimeters.</p></div>
+                <div class="map-heading-tags"><span class="source-tag">NASA FIRMS</span><span class="time-tag">Past 24 hours</span></div>
+              </div>
+              <div class="map-toolbar">
+                <div class="map-status" id="map-status" role="status" aria-live="polite">Preparing fire spread projections…</div>
+                <div class="map-toolbar-right">
+                  <span class="map-count" id="map-count">Count varies with detections</span>
+                </div>
+              </div>
+              <div class="map-stage">
+                <div id="map" role="application" aria-label="Interactive map of active fires and spread prediction"></div>
+                <div class="radar-sweep" aria-hidden="true"></div>
+              </div>
+              <footer class="map-footer">
+                <span>Pan or zoom to inspect detections. Spread zones are experimental model estimates.</span>
+                <span id="forecast-warning">Terrain, fuel, and land cover are not verified</span>
+              </footer>
+            </section>
+
+            <aside class="incident-panel" aria-label="Spread screening controls and estimate">
+              <div class="inspector-heading">
+                <div><p class="panel-kicker">HOTSPOT ESTIMATE</p><h2>Potential spread</h2></div>
+                <label class="spread-toggle" title="Show or hide spread estimates on the map">
+                  <input id="spread-toggle" type="checkbox" checked aria-label="Show spread estimates">
+                  <span class="toggle-switch"></span>
+                </label>
+              </div>
+              <p class="inspector-subtitle">Experimental estimate · not an observed fire perimeter</p>
+
+              <div class="horizon-block">
+                <div class="section-label">Estimate horizon</div>
+                <div class="horizon-buttons" role="group" aria-label="Spread estimate horizon">
+                  <button type="button" class="horizon-btn" data-hours="12">12h</button>
+                  <button type="button" class="horizon-btn active" data-hours="24">24h</button>
+                  <button type="button" class="horizon-btn" data-hours="48">48h</button>
+                </div>
+              </div>
+
+              <div class="spread-metrics-row">
+                <div class="spread-metric"><span class="spread-metric-val" id="predicted-area">—</span><span class="spread-metric-lbl">Selected spread area</span></div>
+                <div class="spread-metric"><span class="spread-metric-val" id="spread-risk-badge">—</span><span class="spread-metric-lbl">Screening tier</span></div>
+              </div>
+
+              <div class="hotspot-selection-card">
+                <div class="selection-actions">
+                  <button type="button" id="multi-select-toggle" class="selection-button" aria-pressed="false">＋ Select multiple</button>
+                  <button type="button" id="clear-hotspot-selection" class="selection-button secondary" disabled>Clear</button>
+                </div>
+                <button type="button" id="start-spread-prediction" class="selection-button start-prediction" disabled>Run spread prediction</button>
+                <p id="hotspot-selection-status" class="selection-status" aria-live="polite">Select a hotspot, then run the prediction.</p>
+              </div>
+
+
+              <details class="filter-details" open>
+                <summary>Detection filters</summary>
+                <div class="filter-header">
+                  <span class="filter-title">Spread-qualified locations</span>
+                  <label class="filter-switch"><input id="forest-only-toggle" type="checkbox" checked><span class="toggle-slider"></span></label>
+                </div>
+                <p class="filter-subtext">Hotspots can include other heat sources; forest cover is not verified by the detections alone.</p>
+                <div class="filter-slider-group">
+                  <div class="filter-slider-label"><span>Minimum FRP</span><span id="min-frp-val">25 MW</span></div>
+                  <input id="min-frp-slider" type="range" min="2" max="40" step="2" value="25" class="filter-slider">
+                </div>
+              </details>
+
+              <div class="map-legend-card">
+                <div class="section-label">Map legend</div>
+                <div class="legend-row"><span class="legend-dot moderate"></span> Moderate heat</div>
+                <div class="legend-row"><span class="legend-dot extreme"></span> High heat · 330 K+</div>
+                <div class="legend-row"><span class="legend-contour moderate"></span> Experimental spread zone</div>
+              </div>
+              <p class="weather-disclaimer">Select one or more hotspots to see the combined projected spread area for the chosen horizon. Overlapping selected zones count once. FIRMS hotspots are detections, not observed fire perimeters; this estimate is experimental.</p>
+            </aside>
+          </div>
+        </section>
+
+        <section id="weather-forecast-view" class="weather-forecast-section" style="display: none;" aria-label="Seven-day rainfall outlook">
+          <div class="forecast-section-header">
+            <p class="forecast-intro">Enter a location and run your trained model to see its seven-day rainfall outputs.</p>
+            <button type="button" class="close-forecast-btn" id="close-forecast-btn" title="Return to live map">← Back to map</button>
+          </div>
+
+          <div class="weather-search-bar">
+            <div class="search-input-wrapper">
+              <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
+              <input type="text" id="weather-search-input" class="weather-search-input" placeholder="Search any city, region, or coordinates" autocomplete="off" spellcheck="false" aria-label="Location for rainfall model">
+              <button type="button" id="weather-search-btn" class="weather-search-btn">Run model</button>
+            </div>
+            <div class="quick-search-chips"><span>Fill search</span>
+              <button type="button" class="quick-chip" data-loc="Uttarakhand">Uttarakhand</button>
+              <button type="button" class="quick-chip" data-loc="California">California</button>
+              <button type="button" class="quick-chip" data-loc="Sydney">Sydney</button>
+              <button type="button" class="quick-chip" data-loc="Dehradun">Dehradun</button>
+            </div>
+          </div>
+
+          <div id="forecast-current-card" class="forecast-current-card" style="display: none;"></div>
+          <div id="forecast-empty-state" class="forecast-empty-state">
+            <span class="empty-state-mark" aria-hidden="true">↗</span>
+            <div><strong>Choose a location to run the seven-day model</strong><p>Predicted rainfall amount and measurable-rain probability will appear here.</p></div>
+          </div>
+          <div id="forecast-days-container" class="forecast-days-grid"></div>
+
+          <div id="forecast-rain-panel" class="forecast-rain-panel" style="display: none;">
+            <div class="rain-panel-header">
+              <div class="rain-header-title"><span class="rain-icon-badge" aria-hidden="true">∿</span><div>
+                <h3 class="rain-title">Rainfall model predictions</h3>
+                <p class="rain-sub">Chance means at least 0.1 mm that day. Training uses global ERA5 history from <a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (CC BY 4.0).</p>
+              </div></div>
+              <div class="rain-summary-pills" id="rain-summary-pills"></div>
+            </div>
+            <div class="rainfall-main-grid">
+              <div class="rain-analysis-column">
+                <div class="rain-chart-container"><canvas id="rainfall-chart" width="900" height="220"></canvas></div>
+                <div class="rain-table-container"><table class="rain-table">
+                  <thead><tr><th>Day</th><th>Date</th><th>Model rain</th><th>Model chance</th><th>Intensity</th><th>Impact</th></tr></thead>
+                  <tbody id="rain-table-body"></tbody>
+                </table></div>
+              </div>
+              <aside class="rain-model-notes">
+                <p class="panel-kicker">MODEL DETAILS</p><h3>How to read this</h3>
+                <section><strong>Rain amount</strong><p>Regression estimate using forecast weather inputs and location/season features.</p></section>
+                <section><strong>Rain chance</strong><p>Classifier probability of measurable rain (at least 0.1 mm).</p></section>
+                <section><strong>Training data</strong><p>Global ERA5 history across 56 locations. ERA5 is reanalysis, not a direct station observation.</p></section>
+                <div class="model-caveat">Experimental model output · not an official weather forecast</div>
+              </aside>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script src="/static/app.js?v=5.1"></script>
+  </body>
+</html>
