@@ -588,6 +588,7 @@
   const closeForecastBtn = document.getElementById("close-forecast-btn");
   const weatherForecastView = document.getElementById("weather-forecast-view");
   const fireDashboardView = document.getElementById("fire-dashboard-view");
+  const landingView = document.getElementById("landing-view");
   const pageEyebrow = document.getElementById("page-eyebrow");
   const pageTitle = document.getElementById("page-title");
   const pageSubtitle = document.getElementById("page-subtitle");
@@ -984,6 +985,8 @@
     document.body.classList.toggle("rainfall-mode", show);
     fireDashboardView.style.display = show ? "none" : "flex";
     weatherForecastView.style.display = show ? "flex" : "none";
+    fireDashboardView.inert = show;
+    weatherForecastView.inert = !show;
     if (pageEyebrow) pageEyebrow.textContent = show ? "TRAINED MODEL OUTPUTS · GLOBAL ERA5 TRAINING" : "NASA FIRMS · MODIS NRT · GLOBAL";
     if (pageTitle) pageTitle.textContent = show ? "Rainfall outlook" : "Fire intelligence";
     if (pageSubtitle) pageSubtitle.textContent = show ? "Seven-day rainfall amount and probability from your trained models" : "Satellite detections and experimental spread screening";
@@ -1005,6 +1008,33 @@
       }
     }
   }
+
+  function dismissLanding(openRainfall, focusSpread = false) {
+    if (!landingView || !document.body.classList.contains("landing-mode")) {
+      toggleForecastView(openRainfall);
+      return;
+    }
+    landingView.classList.add("is-leaving");
+    window.setTimeout(() => {
+      document.body.classList.remove("landing-mode");
+      landingView.style.display = "none";
+      landingView.classList.remove("is-leaving");
+      document.querySelector(".sidebar")?.removeAttribute("inert");
+      document.querySelector(".topbar")?.removeAttribute("inert");
+      toggleForecastView(openRainfall);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (focusSpread) window.setTimeout(() => document.getElementById("multi-select-toggle")?.focus(), 80);
+      if (!openRainfall) window.setTimeout(() => map.invalidateSize(), 80);
+    }, 300);
+  }
+
+  ["landing-nav-fire", "landing-open-fire", "feature-open-fire", "landing-footer-open"].forEach((id) => {
+    document.getElementById(id)?.addEventListener("click", () => dismissLanding(false));
+  });
+  ["landing-open-rain", "feature-open-rain"].forEach((id) => {
+    document.getElementById(id)?.addEventListener("click", () => dismissLanding(true));
+  });
+  document.getElementById("feature-open-spread")?.addEventListener("click", () => dismissLanding(false, true));
 
   if (openWeatherForecastBtn) {
     openWeatherForecastBtn.addEventListener("click", () => {
